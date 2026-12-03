@@ -15,9 +15,11 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-MODEL_PATH = "/content/flood_risk_model.pkl"
-DATA_PATH = "/content/pakistan_flood_unified.csv"
-BG_PATH = "/content/bg.png"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+MODEL_PATH = os.path.join(BASE_DIR, "flood_risk_model.pkl")
+DATA_PATH = os.path.join(BASE_DIR, "pakistan_flood_unified.csv")
+BG_PATH = os.path.join(BASE_DIR, "bg.png")
 
 # -------------------- Load project files --------------------
 @st.cache_resource
@@ -34,7 +36,7 @@ try:
     df = load_dataset()
 except Exception as exc:
     st.error(f"Project files could not be loaded: {exc}")
-    st.info("Check that flood_risk_model.pkl and pakistan_flood_unified.csv are in /content.")
+    st.info("Check that the model, dataset, and background image are in the same folder as app.py.")
     st.stop()
 
 # -------------------- Session state --------------------
