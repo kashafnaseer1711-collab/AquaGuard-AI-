@@ -79,7 +79,7 @@ html, body, [class*="css"] {{font-family:'Inter',sans-serif;}}
 }}
 [data-testid="stHeader"] {{background:rgba(0,0,0,0);}}
 [data-testid="stToolbar"] {{right:1rem;}}
-.block-container {{max-width:1500px;padding-top:1.0rem;padding-bottom:2.4rem;}}
+.block-container {{max-width:1500px;padding-top: 2rem;;padding-bottom:2.4rem;}}
 h1,h2,h3,h4,p,label,span,li {{color:var(--white);}}
 p,li {{line-height:1.65;}}
 small {{color:var(--muted)!important;}}
@@ -94,7 +94,9 @@ small {{color:var(--muted)!important;}}
 .brand-name {{font-size:24px;font-weight:900;letter-spacing:-1px;color:#f4fffc;}}
 .brand-name em {{font-style:normal;color:var(--aqua);}}
 header-nav {{min-width:0;}}
-div[data-testid="stRadio"] > label {{display:none;}}
+div[data-testid="stRadio"] {
+    padding-top: 18px;
+}
 div[data-testid="stRadio"] div[role="radiogroup"] {{
   display:flex;flex-wrap:nowrap!important;gap:5px;justify-content:center;align-items:center;
   overflow:visible;width:100%;
@@ -291,14 +293,13 @@ if st.session_state.page == "Dashboard":
     b1,b2,space = st.columns([1.7,2.1,5.2])
     with b1:
         if st.button("🌊  Start Prediction", use_container_width=True):
-            st.session_state.page = "Flood Prediction"
-            st.session_state.top_navigation = "🌊 Predict"
-            st.rerun()
+          st.session_state.page = "Flood Prediction"
+st.session_state.main_navigation = "Flood Prediction"
+st.rerun()
     with b2:
-        if st.button("🗺️  Explore Pakistan Map", use_container_width=True):
-            st.session_state.page = "Pakistan Map"
-            st.session_state.top_navigation = "🗺️ Pakistan Map"
-            st.rerun()
+        if st.session_state.page = "Pakistan Map"
+st.session_state.main_navigation = "Pakistan Map"
+st.rerun()
     st.write("")
     cards = [
         ("🌊","Flood Prediction","Estimate district flood risk using the trained Random Forest model."),
@@ -480,7 +481,7 @@ elif st.session_state.page == "AI Agents":
             d=st.selectbox("District",dlist,key="agent_district")
             col1,col2=st.columns(2)
             with col1: y=st.selectbox("Year",year_options(),index=9,key="agent_year")
-            with col2: m=st.selectbox("Month",list(range(1,13)),index=6,key="agent_month")
+            with col2: m=st.selectbox("Month",list(range(2017, 2036)), index=9,key="agent_month")
             r=st.number_input("Rainfall (mm)",0.0,1000.0,float(st.session_state.rainfall),5.0,key="agent_rain")
             go=st.form_submit_button("RUN ALL 7 AGENTS",use_container_width=True)
         if go:
