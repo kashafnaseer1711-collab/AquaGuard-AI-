@@ -291,16 +291,21 @@ if st.session_state.page == "Dashboard":
     </div>
     """, unsafe_allow_html=True)
     b1,b2,space = st.columns([1.7,2.1,5.2])
+   
     with b1:
         if st.button("🌊  Start Prediction", use_container_width=True):
-          st.session_state.page = "Flood Prediction"
-st.session_state.main_navigation = "Flood Prediction"
-st.rerun()
+            st.session_state.page = "Flood Prediction"
+            st.session_state.main_navigation = "Flood Prediction"
+            st.rerun()
+
     with b2:
-        if st.session_state.page = "Pakistan Map"
-st.session_state.main_navigation = "Pakistan Map"
-st.rerun()
+        if st.button("🗺️  Explore Pakistan Map", use_container_width=True):
+            st.session_state.page = "Pakistan Map"
+            st.session_state.main_navigation = "Pakistan Map"
+            st.rerun()
+
     st.write("")
+
     cards = [
         ("🌊","Flood Prediction","Estimate district flood risk using the trained Random Forest model."),
         ("🗺️","Pakistan Map","Explore province and district boundaries included in the map layer."),
