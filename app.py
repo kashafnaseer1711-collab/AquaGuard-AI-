@@ -14,14 +14,14 @@ import requests
 # =========================================================
 # AQUAGUARD AI — Pakistan Flood Risk & Disaster Response
 # Files expected beside this app.py:
-# flood_risk_model.pkl, pakistan_flood_unified.csv, bg.png, logo.png
+# flood_risk_model.pkl, pakistan_flood_unified.csv, bg.png, house.png
 # =========================================================
 
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "flood_risk_model.pkl"
 DATA_PATH = BASE_DIR / "pakistan_flood_unified.csv"
 BG_PATH = BASE_DIR / "bg.png"
-LOGO_PATH = BASE_DIR / "logo.png"
+LOGO_PATH = BASE_DIR / "house.png"
 COORD_PATH = BASE_DIR / "district_coordinates.csv"
 
 st.set_page_config(
@@ -240,36 +240,57 @@ def coordinate_for_district(district):
     except Exception:
         return None
 
+@st.cache_data(ttl=86400)
+def geocode_district_online(district, province):
+    """Find district coordinates using Open-Meteo geocoding; no CSV required."""
+    try:
+        response = requests.get(
+            "https://geocoding-api.open-meteo.com/v1/search",
+            params={"name": f"{district}, {province}, Pakistan", "count": 8, "language": "en", "format": "json"},
+            timeout=12,
+        )
+        response.raise_for_status()
+        results = response.json().get("results", [])
+        if not results:
+            response = requests.get(
+                "https://geocoding-api.open-meteo.com/v1/search",
+                params={"name": district, "count": 10, "language": "en", "format": "json"},
+                timeout=12,
+            )
+            response.raise_for_status()
+            results = response.json().get("results", [])
+        for item in results:
+            if str(item.get("country", "")).casefold() == "pakistan":
+                return float(item["latitude"]), float(item["longitude"]), item.get("name", district)
+        if results:
+            item = results[0]
+            return float(item["latitude"]), float(item["longitude"]), item.get("name", district)
+    except Exception:
+        return None
+    return None
+
 def make_pakistan_map(province=None, district=None):
     fig = go.Figure()
-    # District coordinate dots are plotted when the optional coordinates file exists.
-    if not coords_df.empty:
-        dcol = find_col(coords_df, ["District", "District_Name", "Name"])
-        latcol = find_col(coords_df, ["Latitude", "Lat"])
-        loncol = find_col(coords_df, ["Longitude", "Lon", "Long", "Lng"])
-        if dcol and latcol and loncol:
-            plotted = coords_df.copy()
-            plotted[latcol] = pd.to_numeric(plotted[latcol], errors="coerce")
-            plotted[loncol] = pd.to_numeric(plotted[loncol], errors="coerce")
-            plotted = plotted.dropna(subset=[latcol, loncol])
-            names = plotted[dcol].astype(str)
-            selected = names.str.casefold() == str(district).casefold() if district else pd.Series(False, index=plotted.index)
-            fig.add_trace(go.Scattergeo(
-                lon=plotted[loncol], lat=plotted[latcol], text=names,
-                mode="markers", name="Districts",
-                marker=dict(size=6, color="#61cdb0", opacity=.72, line=dict(width=.5, color="#d7fff0")),
-                hovertemplate="%{text}<extra>District</extra>",
-            ))
-            if selected.any():
-                chosen = plotted[selected]
-                fig.add_trace(go.Scattergeo(
-                    lon=chosen[loncol], lat=chosen[latcol], text=chosen[dcol].astype(str),
-                    mode="markers+text", name="Selected district",
-                    textposition="top center",
-                    marker=dict(size=15, color="#ffca69", line=dict(width=2, color="#ffffff")),
-                    hovertemplate="%{text}<extra>Selected district</extra>",
-                ))
-    # Pakistan's geographic outline and surrounding country borders are rendered by Plotly's geo layer.
+    fig.add_trace(go.Choropleth(
+        locations=["Pakistan"], z=[1], locationmode="country names",
+        colorscale=[[0, "#126b5c"], [1, "#126b5c"]],
+        showscale=False, marker_line_color="#a6f3d5", marker_line_width=2,
+        name="Pakistan",
+        hovertemplate="<b>Pakistan</b><extra>Country outline</extra>",
+    ))
+    loc = coordinate_for_district(district) if district else None
+    if loc is None and district and province:
+        found = geocode_district_online(district, province)
+        if found:
+            loc = (found[0], found[1])
+    if loc:
+        fig.add_trace(go.Scattergeo(
+            lon=[loc[1]], lat=[loc[0]], text=[district],
+            mode="markers+text", name="Selected district",
+            textposition="top center",
+            marker=dict(size=13, color="#ffd166", line=dict(width=2, color="#ffffff")),
+            hovertemplate="<b>%{text}</b><br>Selected district<extra></extra>",
+        ))
     fig.update_geos(
         scope="asia", projection_type="mercator",
         center=dict(lat=29.5, lon=69.5),
@@ -282,7 +303,8 @@ def make_pakistan_map(province=None, district=None):
         bgcolor="rgba(0,0,0,0)",
     )
     fig.update_layout(
-        height=560, margin=dict(l=0, r=0, t=10, b=0),
+        title=dict(text=f"Pakistan • Selected district: {district or 'All districts'}", font=dict(color="#eafff7", size=17)),
+        height=560, margin=dict(l=0, r=0, t=45, b=0),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
         font=dict(color="#eafff7"),
         legend=dict(bgcolor="rgba(4,25,30,.7)", bordercolor="rgba(130,220,190,.2)", borderwidth=1),
@@ -316,13 +338,18 @@ with h2:
     st.markdown("<div class='small-muted'>Predict risk. Prepare faster. Protect communities.</div>", unsafe_allow_html=True)
 
 st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
-nav_cols = st.columns(len(PAGES))
-for col, page in zip(nav_cols, PAGES):
-    with col:
-        if st.button(page, key=f"nav_{page}", use_container_width=True,
-                     type="primary" if st.session_state.page == page else "secondary"):
-            go_to(page)
-            st.rerun()
+# Two-row navigation keeps every page name readable.
+NAV_ROWS = [PAGES[:5], PAGES[5:]]
+for row_pages in NAV_ROWS:
+    nav_cols = st.columns(len(row_pages))
+    for col, nav_page in zip(nav_cols, row_pages):
+        with col:
+            if st.button(
+                nav_page, key=f"nav_{nav_page}", use_container_width=True,
+                type="primary" if st.session_state.page == nav_page else "secondary"
+            ):
+                go_to(nav_page)
+                st.rerun()
 st.markdown("---")
 
 page = st.session_state.page
@@ -408,17 +435,38 @@ elif page == "Flood Prediction":
         )
         st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
         if run_prediction:
-            pred, probability, err = get_model_prediction(province, district, year, month)
+            pred, model_probability, err = get_model_prediction(province, district, year, month)
             historical_rate = get_monthly_rate(province, district, month)
             if err:
                 st.error(f"Prediction could not be generated: {err}")
             else:
-                risk = "HIGH" if pred == 1 else "LOW"
-                if probability is not None:
-                    risk = "HIGH" if probability >= 60 else ("MODERATE" if probability >= 35 else "LOW")
+                # A smoothed district-month historical occurrence indicator is more honest
+                # than presenting an uncalibrated classifier score as a real future probability.
+                seasonal_score = None
+                if flood_df is not None:
+                    dcol = find_col(flood_df, ["District"])
+                    pcol = find_col(flood_df, ["Province"])
+                    mcol = find_col(flood_df, ["Month"])
+                    tcol = find_col(flood_df, ["Flood_Occurred"])
+                    subset = flood_df.copy()
+                    if dcol:
+                        subset = subset[subset[dcol].astype(str).str.casefold() == str(district).casefold()]
+                    if pcol:
+                        subset = subset[subset[pcol].astype(str).str.casefold() == str(province).casefold()]
+                    if mcol:
+                        subset = subset[pd.to_numeric(subset[mcol], errors="coerce") == int(month)]
+                    if tcol and len(subset):
+                        base_subset = flood_df[flood_df[dcol].astype(str).str.casefold() == str(district).casefold()] if dcol else flood_df
+                        base_rate = float(base_subset[tcol].mean())
+                        seasonal_score = float((subset[tcol].sum() + 5 * base_rate) / (len(subset) + 5) * 100)
+                if seasonal_score is None:
+                    seasonal_score = historical_rate
+                risk = "HIGH" if seasonal_score is not None and seasonal_score >= 60 else (
+                    "MODERATE" if seasonal_score is not None and seasonal_score >= 30 else "LOW"
+                )
                 st.session_state.last_assessment = {
                     "province": province, "district": district, "year": year,
-                    "month": month, "prediction": pred, "probability": probability,
+                    "month": month, "prediction": pred, "probability": seasonal_score,
                     "historical_rate": historical_rate, "risk": risk
                 }
         result = st.session_state.get("last_assessment")
@@ -432,16 +480,18 @@ elif page == "Flood Prediction":
             else:
                 st.success("LOW MODEL-ESTIMATED RISK — continue routine monitoring.")
             if result["probability"] is not None:
-                st.metric("Model flood probability", f"{result['probability']:.1f}%")
+                st.metric("Historical seasonal risk indicator", f"{result['probability']:.1f}%")
             st.metric("Model classification", "Flood risk detected" if result["prediction"] == 1 else "No flood detected")
             if result["historical_rate"] is not None:
                 st.metric("Historical flood occurrence for this district/month", f"{result['historical_rate']:.1f}%")
             if result["year"] > 2025:
                 st.warning(
-                    "Future-year estimate: the model was trained on 2017–2025 data. "
-                    "This is an experimental model estimate, not a validated forecast for that future year."
+                    "Long-term seasonal estimate: this uses the district's historical flood pattern for the selected month. "
+                    "It does not predict the actual weather or guarantee a flood in this future year."
                 )
-            st.caption("The model probability is not a guarantee that a flood will or will not occur.")
+            else:
+                st.info("This is a historical-pattern indicator alongside the model classification, not a live weather-based forecast.")
+            st.caption("A seasonal indicator is not the chance of a flood on a specific day. Actual flood forecasting needs rainfall, river level and soil-moisture inputs.")
         else:
             st.info("Choose the location and period, then select **Generate Flood Risk Assessment**.")
 
@@ -459,68 +509,90 @@ elif page == "Pakistan Map":
                     + str(district) + ", " + str(province)
                     + "</p></div>", unsafe_allow_html=True)
         loc = coordinate_for_district(district)
+        if loc is None:
+            online_loc = geocode_district_online(district, province)
+            if online_loc:
+                loc = (online_loc[0], online_loc[1])
         if loc:
-            st.success(f"District coordinates: {loc[0]:.3f}, {loc[1]:.3f}")
+            st.success(f"Selected district location: {loc[0]:.3f}, {loc[1]:.3f}")
         else:
-            st.info("For a highlighted district marker, add district_coordinates.csv to the repository with District, Latitude and Longitude columns.")
+            st.info("Could not find district coordinates automatically. The Pakistan outline will still be displayed.")
     with map_c2:
         st.plotly_chart(make_pakistan_map(province, district), use_container_width=True, config={"displayModeBar": False})
-    st.caption("Map outline uses geographic country boundaries. District markers appear when district_coordinates.csv is available; the selected district is highlighted when its coordinates are found.")
+    st.caption("The green shape shows Pakistan. The yellow marker identifies the selected district when its location can be found. This is a district location marker, not its administrative boundary polygon.")
 
 # ----------------------------- WEATHER -----------------------------
 elif page == "Weather Monitoring":
     st.markdown("<div class='section-kicker'>WEATHER CONTEXT</div>", unsafe_allow_html=True)
     st.title("Weather Monitoring")
-    st.write("AquaGuard AI checks a public weather forecast when the selected district has coordinates. You do not need to guess rainfall.")
+    st.write("Check an available short-range forecast for a district. No manual rainfall guess or coordinates CSV is required.")
     p1, p2 = st.columns(2)
     with p1:
         province = st.selectbox("Province / Region", provinces, key="weather_province")
-        ds = districts_for_province(province)
-        district = st.selectbox("District", ds, key="weather_district")
+        district = st.selectbox("District", districts_for_province(province), key="weather_district")
     with p2:
-        st.markdown("<div class='info-card'><h4>Forecast availability</h4><p>Short-range forecast data is only available for a limited number of days. "
-                    "For dates outside that window, use historical seasonal context rather than treating it as a live forecast.</p></div>", unsafe_allow_html=True)
-    loc = coordinate_for_district(district)
-    if st.button("Check available weather forecast", use_container_width=True):
-        if not loc:
-            st.warning("District coordinates are not available. Add district_coordinates.csv to enable location-based weather forecasts.")
+        st.markdown("<div class='info-card'><h4>What this forecast means</h4><p>Rainfall and rain probability are weather indicators. Flood risk also depends on rivers, soil saturation, drainage and local conditions.</p></div>", unsafe_allow_html=True)
+    if st.button("Get 7-day weather forecast", use_container_width=True):
+        location = coordinate_for_district(district)
+        if location is None:
+            found = geocode_district_online(district, province)
+            location = (found[0], found[1]) if found else None
+        if not location:
+            st.warning("We could not locate this district automatically. Try another district or add district_coordinates.csv.")
         else:
             try:
-                url = "https://api.open-meteo.com/v1/forecast"
-                params = {
-                    "latitude": loc[0], "longitude": loc[1],
-                    "daily": "precipitation_sum,precipitation_probability_max,temperature_2m_max",
-                    "forecast_days": 7, "timezone": "auto"
-                }
-                response = requests.get(url, params=params, timeout=15)
+                response = requests.get(
+                    "https://api.open-meteo.com/v1/forecast",
+                    params={
+                        "latitude": location[0], "longitude": location[1],
+                        "daily": "precipitation_sum,precipitation_probability_max,temperature_2m_max",
+                        "forecast_days": 7, "timezone": "auto"
+                    },
+                    timeout=15,
+                )
                 response.raise_for_status()
-                weather = response.json().get("daily", {})
-                weather_df = pd.DataFrame({
-                    "Date": weather.get("time", []),
-                    "Rainfall (mm)": weather.get("precipitation_sum", []),
-                    "Rain probability (%)": weather.get("precipitation_probability_max", []),
-                    "Max temperature (°C)": weather.get("temperature_2m_max", []),
+                daily = response.json().get("daily", {})
+                forecast = pd.DataFrame({
+                    "Date": daily.get("time", []),
+                    "Rainfall (mm)": daily.get("precipitation_sum", []),
+                    "Rain chance (%)": daily.get("precipitation_probability_max", []),
+                    "Max temperature (°C)": daily.get("temperature_2m_max", []),
                 })
-                if not weather_df.empty:
-                    st.success(f"Short-range forecast for {district}")
-                    st.dataframe(weather_df, use_container_width=True, hide_index=True)
-                    fig = px.bar(weather_df, x="Date", y="Rainfall (mm)", title="Forecast daily rainfall")
-                    fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font_color="#eafff7")
-                    st.plotly_chart(fig, use_container_width=True)
+                if forecast.empty:
+                    st.info("The weather service did not return forecast values for this location.")
                 else:
-                    st.info("Weather provider returned no daily forecast values.")
+                    st.success(f"7-day weather forecast for {district}, {province}")
+                    st.dataframe(forecast, use_container_width=True, hide_index=True)
+                    chart = px.bar(
+                        forecast, x="Date", y="Rainfall (mm)",
+                        title=f"Expected daily rainfall — {district}",
+                        hover_data=["Rain chance (%)", "Max temperature (°C)"],
+                    )
+                    chart.update_layout(
+                        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                        font_color="#eafff7", yaxis_title="Rainfall (mm)", xaxis_title="Forecast date",
+                    )
+                    st.plotly_chart(chart, use_container_width=True)
+                    max_rain = pd.to_numeric(forecast["Rainfall (mm)"], errors="coerce").max()
+                    max_chance = pd.to_numeric(forecast["Rain chance (%)"], errors="coerce").max()
+                    w1, w2 = st.columns(2)
+                    w1.metric("Highest forecast daily rainfall", f"{max_rain:.1f} mm" if pd.notna(max_rain) else "—")
+                    w2.metric("Highest rain probability", f"{max_chance:.0f}%" if pd.notna(max_chance) else "—")
             except Exception as exc:
-                st.error(f"Weather forecast could not be retrieved right now: {exc}")
+                st.error(f"Weather forecast is temporarily unavailable: {exc}")
     st.markdown("### Historical seasonal context")
-    month_choice = st.selectbox("View historical flood occurrence by month", list(range(1,13)),
-                                format_func=lambda x: ["January","February","March","April","May","June","July","August","September","October","November","December"][x-1],
-                                key="weather_month")
-    rate = get_monthly_rate(province, district, month_choice)
-    if rate is not None:
-        st.metric(f"Historical flood occurrence — {district}, {month_choice}", f"{rate:.1f}%")
+    month_choice = st.selectbox(
+        "Choose a month to view past flood occurrence",
+        list(range(1,13)),
+        format_func=lambda x: ["January","February","March","April","May","June","July","August","September","October","November","December"][x-1],
+        key="weather_month",
+    )
+    historical_rate = get_monthly_rate(province, district, month_choice)
+    if historical_rate is not None:
+        st.metric("Historical flood occurrence in this district/month", f"{historical_rate:.1f}%")
     else:
-        st.info("Historical monthly flood rate is unavailable for this district in the current dataset.")
-    st.caption("Weather data source: Open-Meteo forecast API. Availability and forecast range depend on the provider. Historical occurrence is not a weather forecast.")
+        st.info("Historical monthly flood occurrence is unavailable for this district in the current dataset.")
+    st.caption("Weather provider: Open-Meteo. Forecast range is short-term and changes as new forecasts are issued. Historical flood occurrence is not a weather forecast.")
 
 # ----------------------------- ANALYTICS -----------------------------
 elif page == "Analytics":
@@ -658,60 +730,14 @@ elif page == "Public Alerts":
         st.markdown(f"- {item}")
     st.markdown("### Sample public message")
     st.markdown(f"<div class='info-card'><h4>{district}, {province}</h4><p>{message}</p></div>", unsafe_allow_html=True)
-    st.button("Prepare message", on_click=lambda: st.session_state.update({"copied_alert": message}))
+    if st.button("Prepare public message", use_container_width=True):
+        st.session_state["copied_alert"] = message
     if st.session_state.get("copied_alert"):
-        st.code(st.session_state.copied_alert, language="text")
-        st.caption("Select and copy the message above. No alert has been sent.")
+        st.text_area("Prepared public message — select the text and copy it", value=st.session_state["copied_alert"], height=125)
+        st.caption("This is a ready-to-copy sample message. No alert has been sent.")
 
 # ----------------------------- ABOUT -----------------------------
 elif page == "About":
     st.markdown("<div class='section-kicker'>PROJECT OVERVIEW</div>", unsafe_allow_html=True)
     st.title("About AquaGuard AI")
-    st.write("An academic AI project focused on flood-risk estimation and disaster-response support for Pakistan.")
-    st.markdown("### Project details")
-    details = [
-        "**Problem addressed:** Flood risk affects communities, infrastructure and emergency services. Timely risk information can support preparedness and response planning.",
-        "**Project objective:** Estimate district-level flood risk and organize supporting response guidance through specialized software agents.",
-        "**Dataset:** `pakistan_flood_unified.csv`, containing 142,814 records with date, year, district, province, flood-affected area and flood occurrence fields.",
-        "**Historical coverage:** 2017–2025 in the current unified dataset.",
-        "**Machine-learning approach:** A Random Forest classifier was trained using encoded district/province and time-based features.",
-        "**Model comparison:** Three candidate machine-learning models were evaluated during development; Random Forest is the model currently saved and used by the application.",
-        "**Selected model results:** Accuracy 96.73%, Precision 99.08%, Recall 96.24% and F1-score 97.64% on the recorded test split.",
-        "**Multi-agent layer:** Flood Prediction, Weather Monitoring, Emergency Response, Resource Allocation, Evacuation Planning, Public Alert and Coordinator agents.",
-        "**Application:** Streamlit dashboard with prediction, map, weather context, analytics, agents, resources and public safety pages.",
-    ]
-    for item in details:
-        st.markdown(f"- {item}")
-    st.markdown("### Important limitations")
-    st.warning(
-        "The current Random Forest model was trained on historical records ending in 2025 and uses year, month, district and province features. "
-        "It does not currently use future rainfall forecasts, live river-gauge readings or soil-moisture measurements as model inputs. "
-        "Therefore, results for years after 2025 are experimental estimates, not validated future flood forecasts."
-    )
-    st.markdown("### Future improvements")
-    for item in [
-        "Integrate verified rainfall forecasts and river-level observations where available.",
-        "Add soil moisture, topography and other relevant hydrological predictors.",
-        "Evaluate using time-based validation to test performance on genuinely later periods.",
-        "Connect official emergency information sources and clearly distinguish sample alerts from real notifications.",
-    ]:
-        st.markdown(f"- {item}")
-
-# ----------------------------- Footer / diagnostics -----------------------------
-st.markdown("---")
-st.markdown(
-    "<div style='text-align:center;color:#91b9ae;font-size:.82rem'>AquaGuard AI · Academic flood-risk and disaster-response support project · "
-    "Use official authorities for real emergency decisions.</div>",
-    unsafe_allow_html=True,
-)
-
-with st.expander("Project file status (for troubleshooting)"):
-    st.write("Model file:", "Found" if MODEL_PATH.exists() else "Missing — upload flood_risk_model.pkl")
-    st.write("Dataset file:", "Found" if DATA_PATH.exists() else "Missing — upload pakistan_flood_unified.csv")
-    st.write("Logo file:", "Found" if LOGO_PATH.exists() else "Not found — upload logo.png to show your own logo")
-    st.write("Background file:", "Found" if BG_PATH.exists() else "Not found — using built-in dark emerald background")
-    st.write("District coordinates:", "Found" if COORD_PATH.exists() else "Optional file not found")
-    if model_error:
-        st.error(f"Model loading detail: {model_error}")
-    if data_error:
-        st.error(f"Dataset loading detail: {data_error}")
+    st.write("An academic AI project focused on flood-ri
