@@ -740,4 +740,51 @@ elif page == "Public Alerts":
 elif page == "About":
     st.markdown("<div class='section-kicker'>PROJECT OVERVIEW</div>", unsafe_allow_html=True)
     st.title("About AquaGuard AI")
-    st.write("An academic AI project focused on flood-ri
+    st.write("An academic AI project focused on flood-risk estimation and disaster-response support for Pakistan.")
+    st.markdown("### Project details")
+    details = [
+        "**Problem addressed:** Flood risk affects communities, infrastructure and emergency services. Timely risk information can support preparedness and response planning.",
+        "**Project objective:** Estimate district-level flood risk and organize supporting response guidance through specialized software agents.",
+        "**Dataset:** `pakistan_flood_unified.csv`, containing 142,814 records with date, year, district, province, flood-affected area and flood occurrence fields.",
+        "**Historical coverage:** 2017–2025 in the current unified dataset.",
+        "**Machine-learning approach:** A Random Forest classifier was trained using encoded district/province and time-based features.",
+        "**Model comparison:** Three candidate machine-learning models were evaluated during development; Random Forest is the model currently saved and used by the application.",
+        "**Selected model results:** Accuracy 96.73%, Precision 99.08%, Recall 96.24% and F1-score 97.64% on the recorded test split.",
+        "**Multi-agent layer:** Flood Prediction, Weather Monitoring, Emergency Response, Resource Allocation, Evacuation Planning, Public Alert and Coordinator agents.",
+        "**Application:** Streamlit dashboard with prediction, map, weather context, analytics, agents, resources and public safety pages.",
+    ]
+    for item in details:
+        st.markdown(f"- {item}")
+    st.markdown("### Important limitations")
+    st.warning(
+        "The current Random Forest model was trained on historical records ending in 2025 and uses year, month, district and province features. "
+        "It does not currently use future rainfall forecasts, live river-gauge readings or soil-moisture measurements as model inputs. "
+        "Therefore, results for years after 2025 are experimental estimates, not validated future flood forecasts."
+    )
+    st.markdown("### Future improvements")
+    for item in [
+        "Integrate verified rainfall forecasts and river-level observations where available.",
+        "Add soil moisture, topography and other relevant hydrological predictors.",
+        "Evaluate using time-based validation to test performance on genuinely later periods.",
+        "Connect official emergency information sources and clearly distinguish sample alerts from real notifications.",
+    ]:
+        st.markdown(f"- {item}")
+
+# ----------------------------- Footer / diagnostics -----------------------------
+st.markdown("---")
+st.markdown(
+    "<div style='text-align:center;color:#91b9ae;font-size:.82rem'>AquaGuard AI · Academic flood-risk and disaster-response support project · "
+    "Use official authorities for real emergency decisions.</div>",
+    unsafe_allow_html=True,
+)
+
+with st.expander("Project file status (for troubleshooting)"):
+    st.write("Model file:", "Found" if MODEL_PATH.exists() else "Missing — upload flood_risk_model.pkl")
+    st.write("Dataset file:", "Found" if DATA_PATH.exists() else "Missing — upload pakistan_flood_unified.csv")
+    st.write("Logo file:", "Found" if LOGO_PATH.exists() else "Not found — upload house.png to show your own logo")
+    st.write("Background file:", "Found" if BG_PATH.exists() else "Not found — using built-in dark emerald background")
+    st.write("District coordinates:", "Found" if COORD_PATH.exists() else "Optional file not found")
+    if model_error:
+        st.error(f"Model loading detail: {model_error}")
+    if data_error:
+        st.error(f"Dataset loading detail: {data_error}")
