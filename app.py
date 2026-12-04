@@ -105,6 +105,86 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+
+# Premium AquaGuard visual layer
+st.session_state.setdefault("ag_light_mode", False)
+st.session_state.setdefault("ag_language", "English")
+LIGHT_THEME_CSS = """
+[data-testid="stAppViewContainer"] { background: #eaf5f3 !important; }
+.stApp, h1, h2, h3, h4, p, label, .stMarkdown { color: #12353a !important; }
+[data-testid="stHeader"] { background: rgba(239,250,248,.94) !important; }
+[data-testid="stMetric"] { background: rgba(255,255,255,.9) !important; }
+[data-testid="stMetricValue"] { color: #087c70 !important; }
+"""
+if False:
+    st.markdown(f"<style>{LIGHT_THEME_CSS}</style>", unsafe_allow_html=True)
+else:
+    st.markdown("<style>\n"
+    ".st-key-ag_navbar {position:sticky;top:0;z-index:999;background:rgba(0,28,32,.94);"
+    "backdrop-filter:blur(18px);border:1px solid rgba(0,229,204,.18);border-bottom:2px solid #00e5cc;"
+    "border-radius:0 0 18px 18px;padding:9px 12px 7px;margin:-1.2rem -1rem 1.2rem;"
+    "box-shadow:0 12px 34px rgba(0,0,0,.28),0 2px 18px rgba(0,229,204,.08)}"
+    ".ag-brand {display:flex;align-items:center;gap:10px;min-height:56px;white-space:nowrap}"
+    ".ag-brand-name {font-size:clamp(18px,1.65vw,25px);font-weight:900;letter-spacing:-.8px;color:#fff;line-height:1.05}"
+    ".ag-brand-name span {color:#00e5cc}.ag-brand-tag {font-size:9px;letter-spacing:1.5px;color:#8bcac1;font-weight:800;margin-top:5px}"
+    ".st-key-ag_navbar div[data-testid='stButton'] button {min-height:43px;padding:5px 4px;border-radius:11px;"
+    "font-size:clamp(10px,.85vw,13px);font-weight:750;white-space:nowrap;border:1px solid transparent;"
+    "background:transparent;color:#d9f7f0}"
+    ".st-key-ag_navbar div[data-testid='stButton'] button:hover {border-color:rgba(0,229,204,.55);"
+    "background:rgba(0,229,204,.10);color:#fff;box-shadow:0 0 18px rgba(0,229,204,.12)}"
+    ".st-key-ag_navbar div[data-testid='stButton'] button[kind='primary'] {background:rgba(0,229,204,.13);"
+    "border:1px solid #00e5cc;color:#54ffea;box-shadow:0 0 16px rgba(0,229,204,.20)}"
+    ".st-key-ag_navbar [data-testid='stSelectbox'] label,.st-key-ag_navbar [data-testid='stToggle'] label {display:none}"
+    ".st-key-ag_navbar [data-baseweb='select'] > div {min-height:38px;background:rgba(0,45,52,.95)!important;"
+    "border:1px solid rgba(0,229,204,.30)!important;border-radius:10px!important}"
+    ".ag-hero {position:relative;isolation:isolate;overflow:hidden;min-height:440px;border-radius:26px;"
+    "padding:58px clamp(24px,5vw,70px) 48px;margin:8px 0 20px;display:flex;align-items:center;"
+    "border:1px solid rgba(0,229,204,.35);box-shadow:0 24px 70px rgba(0,0,0,.35),0 0 35px rgba(0,229,204,.09);"
+    "background-size:cover;background-position:center 53%;}"
+    ".ag-hero:after {content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,"
+    "rgba(0,19,25,.95) 0%,rgba(0,27,34,.80) 48%,rgba(0,27,34,.28) 100%),"
+    "linear-gradient(0deg,rgba(0,19,25,.50),transparent 58%)}"
+    ".ag-hero-content {max-width:720px;position:relative;z-index:1}"
+    ".ag-kicker {display:inline-flex;align-items:center;gap:9px;color:#9fffee;font-size:12px;"
+    "font-weight:850;letter-spacing:2px;text-transform:uppercase}"
+    ".ag-kicker:before {content:'';width:25px;height:2px;background:#00e5cc;box-shadow:0 0 12px #00e5cc}"
+    ".ag-hero-title {font-size:clamp(42px,6.2vw,78px);line-height:.99;letter-spacing:-2.8px;"
+    "font-weight:950;color:#fff;margin:17px 0 12px;text-shadow:0 5px 30px rgba(0,0,0,.3)}"
+    ".ag-hero-title span,.ag-highlight {color:#00e5cc}"
+    ".ag-hero-sub {font-size:clamp(18px,2vw,24px);font-weight:750;color:#f0fffb;margin:0 0 13px}"
+    ".ag-hero-copy {font-size:15px;line-height:1.75;color:#d0e9e5;max-width:600px;margin:0}"
+    ".ag-pak-flag {position:absolute;right:34px;top:30px;font-size:30px;filter:drop-shadow(0 3px 12px rgba(0,0,0,.45));z-index:2}"
+    ".ag-section-head {font-size:12px;letter-spacing:2px;font-weight:900;color:#00e5cc;text-transform:uppercase;margin:26px 0 13px}"
+    ".ag-feature {height:174px;padding:17px 15px 12px;border-radius:18px;position:relative;"
+    "background:linear-gradient(145deg,rgba(2,55,61,.84),rgba(0,29,36,.86));"
+    "border:1px solid rgba(0,229,204,.28);box-shadow:inset 0 1px rgba(255,255,255,.05),0 12px 25px rgba(0,0,0,.15);"
+    "transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}"
+    ".ag-feature:hover {transform:translateY(-5px);border-color:#00e5cc;box-shadow:0 12px 30px rgba(0,229,204,.14)}"
+    ".ag-feature-icon {font-size:31px;line-height:1;margin-bottom:13px;filter:drop-shadow(0 0 10px rgba(0,229,204,.35))}"
+    ".ag-feature h4 {font-size:15px;font-weight:850;color:#fff;margin:0 0 7px}"
+    ".ag-feature p {font-size:12px;color:#b8d9d4;line-height:1.45;margin:0}"
+    ".ag-feature-arrow {position:absolute;right:13px;bottom:12px;border:1px solid rgba(0,229,204,.5);"
+    "color:#00e5cc;border-radius:50%;width:27px;height:27px;display:flex;align-items:center;justify-content:center;font-size:14px}"
+    ".st-key-ag_feature_flood button,.st-key-ag_feature_map button,.st-key-ag_feature_weather button,"
+    ".st-key-ag_feature_safety button,.st-key-ag_feature_alerts button {width:38px!important;height:32px!important;"
+    "min-height:32px!important;border-radius:50%!important;padding:0!important;margin:7px auto 0!important;"
+    "background:rgba(0,229,204,.12)!important;border:1px solid rgba(0,229,204,.45)!important;color:#00e5cc!important}"
+    ".ag-footer {margin-top:42px;padding:25px 20px;border-top:1px solid rgba(0,229,204,.25);"
+    "background:linear-gradient(90deg,rgba(0,26,31,.94),rgba(0,52,57,.88));border-radius:18px;"
+    "display:flex;align-items:center;justify-content:space-between;gap:16px;color:#d2efea}"
+    ".ag-footer strong {color:#00e5cc;font-size:16px;letter-spacing:.3px}"
+    ".ag-footer small {color:#9fc9c2}"
+    ".ag-footer svg {width:74px;height:54px;opacity:.75;flex-shrink:0}"
+    ".st-key-ag_navbar div[data-testid='stHorizontalBlock'] {gap:.35rem}"
+    ".st-key-ag_mobile_menu {display:none}"
+    "@media(max-width:1050px){.ag-brand-tag{display:none}.ag-brand-name{font-size:18px}.ag-hero{min-height:390px}}"
+    "@media(max-width:760px){.st-key-ag_navbar{position:sticky;top:0;margin:0 0 14px;padding:10px}.st-key-ag_desktop_links{display:none}.st-key-ag_mobile_menu{display:block}.ag-hero{min-height:370px;padding:36px 23px}"
+    ".ag-hero-title{letter-spacing:-1.5px}.ag-pak-flag{right:18px;top:17px;font-size:23px}.ag-feature{height:155px}"
+    ".ag-footer{flex-direction:column;text-align:center}.st-key-ag_navbar div[data-testid='stHorizontalBlock']{flex-wrap:wrap}}"
+    "</style>", unsafe_allow_html=True)
+if st.session_state.ag_light_mode:
+    st.markdown(f"<style>{LIGHT_THEME_CSS}</style>", unsafe_allow_html=True)
+
 # ----------------------------- Load data -----------------------------
 @st.cache_resource
 def load_assets():
@@ -322,64 +402,113 @@ if "page" not in st.session_state:
 def go_to(page):
     st.session_state.page = page
 
-# ----------------------------- Header / navigation -----------------------------
-h1, h2 = st.columns([1.1, 8.9], vertical_alignment="center")
-with h1:
-    if LOGO_PATH.exists():
-        st.image(str(LOGO_PATH), width=88)
-    else:
-        st.markdown("<div style='font-size:48px;text-align:center'>🌊</div>", unsafe_allow_html=True)
-with h2:
-    st.markdown(
-        "<div style='font-size:1.55rem;font-weight:800;color:#f1fff9'>AquaGuard AI"
-        "<span style='color:#7de3c0;font-size:.82rem;font-weight:600;margin-left:12px'>PAKISTAN FLOOD INTELLIGENCE</span></div>",
-        unsafe_allow_html=True,
-    )
-    st.markdown("<div class='small-muted'>Predict risk. Prepare faster. Protect communities.</div>", unsafe_allow_html=True)
+# ----------------------------- Premium sticky navigation -----------------------------
+NAV_ITEMS = [
+    ("Dashboard", "Home", "⌂"),
+    ("Flood Prediction", "Flood Prediction", "🌊"),
+    ("Pakistan Map", "Pakistan Map", "⌖"),
+    ("Weather", "Weather Monitoring", "☁"),
+    ("Analytics", "Analytics", "▥"),
+    ("Alerts", "Public Alerts", "♢"),
+    ("About", "About", "ⓘ"),
+]
+NAV_URDU = ["ڈیش بورڈ", "فلڈ پیش گوئی", "پاکستان نقشہ", "موسم", "تجزیات", "الرٹس", "تعارف"]
+with st.container(key="ag_navbar"):
+    brand_col, links_col, theme_col, lang_col = st.columns([2.05, 7.4, .85, .95], vertical_alignment="center")
+    with brand_col:
+        logo_col, name_col = st.columns([.62, 2.2], vertical_alignment="center")
+        with logo_col:
+            if LOGO_PATH.exists():
+                st.image(str(LOGO_PATH), width=48)
+            else:
+                st.markdown("<div style='font-size:36px;line-height:1'>🌊</div>", unsafe_allow_html=True)
+        with name_col:
+            st.markdown("<div class='ag-brand'><div><div class='ag-brand-name'>AquaGuard <span>AI</span></div><div class='ag-brand-tag'>FLOOD INTELLIGENCE · PAKISTAN</div></div></div>", unsafe_allow_html=True)
+    with links_col:
+        with st.container(key="ag_desktop_links"):
+            nav_cols = st.columns(7, gap="small")
+            for idx, (label, target, icon) in enumerate(NAV_ITEMS):
+                with nav_cols[idx]:
+                    shown = f"{icon} {NAV_URDU[idx]}" if st.session_state.ag_language == "اردو" else f"{icon} {label}"
+                    if st.button(shown, key=f"ag_nav_{idx}", use_container_width=True,
+                                 type="primary" if st.session_state.page == target else "secondary"):
+                        go_to(target)
+                        st.rerun()
+        with st.container(key="ag_mobile_menu"):
+            with st.popover("☰  Menu", use_container_width=True):
+                for idx, (label, target, icon) in enumerate(NAV_ITEMS):
+                    if st.button(f"{icon}  {label}", key=f"ag_mobile_nav_{idx}", use_container_width=True,
+                                 type="primary" if st.session_state.page == target else "secondary"):
+                        go_to(target)
+                        st.rerun()
+    with theme_col:
+        st.toggle("Light mode", key="ag_light_mode", help="Switch between dark and light appearance")
+    with lang_col:
+        st.selectbox("Language", ["English", "اردو"], key="ag_language", label_visibility="collapsed")
 
-st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
-# Two-row navigation keeps every page name readable.
-NAV_ROWS = [PAGES[:5], PAGES[5:]]
-for row_pages in NAV_ROWS:
-    nav_cols = st.columns(len(row_pages))
-    for col, nav_page in zip(nav_cols, row_pages):
-        with col:
-            if st.button(
-                nav_page, key=f"nav_{nav_page}", use_container_width=True,
-                type="primary" if st.session_state.page == nav_page else "secondary"
-            ):
-                go_to(nav_page)
-                st.rerun()
-st.markdown("---")
+# Keep the two existing secondary sections accessible without crowding the main navigation.
+with st.expander("More project sections · AI Agents and Emergency Resources"):
+    more_a, more_b = st.columns(2)
+    with more_a:
+        if st.button("🤖 AI Agents", key="ag_more_agents", use_container_width=True):
+            go_to("AI Agents"); st.rerun()
+    with more_b:
+        if st.button("📦 Emergency Resources", key="ag_more_resources", use_container_width=True):
+            go_to("Resources"); st.rerun()
 
 page = st.session_state.page
 
 # ----------------------------- HOME -----------------------------
 if page == "Home":
+    hero_background = f'url("data:image/png;base64,{bg_b64}")' if bg_b64 else 'linear-gradient(120deg,#002b35,#001c20)'
     st.markdown(
-        """
-        <div class="hero">
-          <div class="hero-kicker">AI-POWERED DISASTER INTELLIGENCE</div>
-          <div class="hero-title">AquaGuard AI</div>
-          <div class="hero-sub">Predict risk. Prepare faster. Protect communities.</div>
-          <p style="color:#b9d9d1;margin-top:18px;max-width:800px">
-          A Pakistan-focused flood-risk and disaster-response support platform.
-          Explore district-level risk estimates, map insights, emergency resources and public safety guidance.
-          </p>
-        </div>
+        f"""
+        <section class="ag-hero" style='background-image:{hero_background}'>
+          <div class="ag-pak-flag" title="Pakistan">🇵🇰</div>
+          <div class="ag-hero-content">
+            <div class="ag-kicker">Smart Technology for a Safer Pakistan</div>
+            <div class="ag-hero-title">AquaGuard <span>AI</span></div>
+            <div class="ag-hero-sub">AI-Powered <span class="ag-highlight">Flood Prediction</span> System</div>
+            <p class="ag-hero-copy">Predict flood risk, stay informed and help build a safer, more prepared Pakistan.</p>
+          </div>
+        </section>
         """,
         unsafe_allow_html=True,
     )
-    a, b, c = st.columns(3)
-    with a:
-        if st.button("Start Flood Prediction  →", use_container_width=True):
-            go_to("Flood Prediction"); st.rerun()
-    with b:
-        if st.button("Explore Pakistan Map  →", use_container_width=True):
-            go_to("Pakistan Map"); st.rerun()
-    with c:
-        if st.button("View AI Agents  →", use_container_width=True):
+    cta_col, _ = st.columns([1.55, 5.5])
+    with cta_col:
+        if st.button("Get Started  →", key="ag_get_started", type="primary", use_container_width=True):
+            go_to("Flood Prediction")
+            st.rerun()
+
+    st.markdown("<div class='ag-section-head'>Explore AquaGuard AI</div>", unsafe_allow_html=True)
+    feature_items = [
+        ("🌊", "Flood Prediction", "Predict risk easily", "Flood Prediction", "ag_feature_flood"),
+        ("📍", "Pakistan Map", "View risk by district", "Pakistan Map", "ag_feature_map"),
+        ("🌦️", "Weather Info", "Live weather updates", "Weather Monitoring", "ag_feature_weather"),
+        ("🛡️", "Safety Tips", "Stay prepared", "Resources", "ag_feature_safety"),
+        ("📣", "Public Alerts", "Get safety alerts", "Public Alerts", "ag_feature_alerts"),
+    ]
+    feature_cols = st.columns(5, gap="medium")
+    for col, (icon, title, desc, target, key) in zip(feature_cols, feature_items):
+        with col:
+            st.markdown(
+                f"<div class='ag-feature'><div class='ag-feature-icon'>{icon}</div>"
+                f"<h4>{title}</h4><p>{desc}</p><div class='ag-feature-arrow'>↗</div></div>",
+                unsafe_allow_html=True,
+            )
+            if st.button("↗", key=key, help=f"Open {title}"):
+                go_to(target)
+                st.rerun()
+
+    st.markdown("<div class='ag-section-head'>More tools</div>", unsafe_allow_html=True)
+    extra_a, extra_b = st.columns(2)
+    with extra_a:
+        if st.button("🤖 Open AI Agents", use_container_width=True):
             go_to("AI Agents"); st.rerun()
+    with extra_b:
+        if st.button("📦 Open Emergency Resources", use_container_width=True):
+            go_to("Resources"); st.rerun()
 
     st.markdown("### Flood intelligence at a glance")
     if flood_df is not None:
@@ -770,13 +899,21 @@ elif page == "About":
     ]:
         st.markdown(f"- {item}")
 
-# ----------------------------- Footer / diagnostics -----------------------------
-st.markdown("---")
-st.markdown(
-    "<div style='text-align:center;color:#91b9ae;font-size:.82rem'>AquaGuard AI · Academic flood-risk and disaster-response support project · "
-    "Use official authorities for real emergency decisions.</div>",
-    unsafe_allow_html=True,
-)
+# ----------------------------- AquaGuard branded footer -----------------------------
+st.markdown("""
+<div class="ag-footer">
+  <div>
+    <strong>〰 Together for a Flood-Safe Pakistan</strong><br>
+    <small>AquaGuard AI · AI-powered flood intelligence and response support</small>
+  </div>
+  <svg viewBox="0 0 160 90" role="img" aria-label="Decorative Pakistan outline">
+    <path d="M56 5 L72 10 L80 21 L93 23 L99 34 L115 38 L108 50 L118 61 L106 70 L98 83 L82 78 L72 65 L58 67 L52 54 L39 49 L43 36 L33 27 L45 20 Z"
+      fill="none" stroke="#00e5cc" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M8 47 C22 30 34 64 48 47 S74 30 88 47 S114 64 128 47 S148 34 154 45"
+      fill="none" stroke="#00e5cc" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+  </svg>
+</div>
+""", unsafe_allow_html=True)
 
 with st.expander("Project file status (for troubleshooting)"):
     st.write("Model file:", "Found" if MODEL_PATH.exists() else "Missing — upload flood_risk_model.pkl")
